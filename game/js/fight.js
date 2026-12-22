@@ -7,7 +7,7 @@ let run = 0, paused = false, spd = 1, skip = false, parts = [];
 const STN = { burn: 'Cháy', freeze: 'Băng', stun: 'Choáng', root: 'Trói', slow: 'Chậm', regen: 'Hồi', reflect: 'Phản', taunt: 'Khiêu khích' };
 
 function spot(u) {      // tuyến trước đứng gần giữa sân
-  const c = u.pos % 3, l = u.pos / 3 | 0, W = root.UI.W, H = 400;
+  const c = u.pos % 3, l = u.pos / 3 | 0, W = root.UI.W, H = root.UI.H;
   let x = [.385, .245, .105][c] + (l - 1) * -.018, y = .52 + l * .165;
   if (u.boss) { x = .26; y = .80; }
   return { x: (u.side ? 1 - x : x) * W, y: y * H };
@@ -37,10 +37,10 @@ F.skip = () => { skip = true; paused = false; };
 F.active = () => !!$('.arena');
 
 F.play = async function (r, st, opt) {
-  F.stop(); const id = run; spd = opt.spd; skip = false; const U = {}, W = root.UI.W, nm = i => D.HERO[i].n;
+  F.stop(); const id = run; spd = opt.spd; skip = false; const U = {}, W = root.UI.W, H = root.UI.H, uz = root.UI.big ? Math.min(1.5, H / 420) : Math.min(1.25, H / 400), nm = i => D.HERO[i].n;
   const wait = async ms => { let left = ms / spd; while (left > 0 && !skip && id === run) { const q = Math.min(40, left); await new Promise(f => setTimeout(f, q)); if (!paused) left -= q; } while (paused && id === run) await new Promise(f => setTimeout(f, 60)); };
   const boss = r.start.find(u => u.boss);
-  $('#scr').innerHTML = `<div class="arena"><img class="bg" src="${A.scene(D.CH[st.c - 1].el)}" alt=""><div id="us"></div><canvas id="fx" width="${W}" height="400"></canvas></div>
+  $('#scr').innerHTML = `<div class="arena" style="--u:${uz.toFixed(3)}"><img class="bg" src="${A.scene(D.CH[st.c - 1].el)}" alt=""><div id="us"></div><canvas id="fx" width="${W}" height="${H}"></canvas></div>
   <div class="hud"><button class="btn sm" data-a="pause" aria-label="Tạm dừng">${A.ic.pause}</button><div class="clock" id="ck">2:00</div>
   ${boss ? `<div class="bossbar"><div class="row lite" style="gap:4px;font-weight:800"><span id="bel">${A.el(boss.el)}</span>${boss.n}</div><div class="bar"><i id="bhp" style="width:100%"></i><u style="left:70%"></u><u style="left:30%"></u></div><div class="bar e"><i id="ben" style="width:0"></i></div></div>` : `<div class="sp lite" style="text-align:center;font-size:17px;font-weight:800">Màn ${st.id}: ${st.kind}</div>`}
   <button class="btn sm" data-a="speed" id="sp">${spd}x</button>${opt.canSkip ? '<button class="btn sm" data-a="skip">Bỏ qua</button>' : ''}</div>
@@ -50,7 +50,7 @@ F.play = async function (r, st, opt) {
     const p = spot(u), e = document.createElement('div'); e.className = 'u' + (u.side ? ' foe' : '') + (u.boss ? ' boss' : '') + (u.elite ? ' elite' : '');
     e.style.cssText = `left:${p.x}px;top:${p.y}px;z-index:${Math.round(p.y)}`;
     e.innerHTML = `<div class="sts"></div><div class="hp"><i></i><s></s></div><div class="en"><i></i></div><div class="f"><img class="b" style="animation-delay:-${(u.pos * .23).toFixed(2)}s" src="${A.svg(u.id, u.evo)}" alt=""></div>`;
-    field.append(e); U[u.uid] = { ...u, e, p, card: $('#q' + u.uid), h: u.boss ? 120 : 50 }; upd(u);
+    field.append(e); U[u.uid] = { ...u, e, p, card: $('#q' + u.uid), h: (u.boss ? 120 : 50) * uz }; upd(u);
   }
   function upd(s) {
     const u = U[s.u || s.uid]; if (!u) return; const w = s.hp / u.max * 100, e = u.e;

@@ -37,3 +37,9 @@ Sau khi sửa (ví dụ `game/js/data.js`), chạy `node tools/kiem-thu.js`, r�
     git push
 
 Tiến trình chơi (cấp, nhân vật đã có) lưu riêng trên từng máy, không nằm trong kho này.
+
+## Bản web
+Mỗi lần `git push`, GitHub tự chạy kiểm thử rồi cập nhật trang web (file `.github/workflows/web.yml`).
+Bước đưa lên web chỉ chạy khi kho đã mở GitHub Pages và có biến `WEB` = `on`.
+
+Mang tiến trình chơi sang máy khác: Cài đặt > Mã tiến trình > Sao chép, rồi dán vào máy kia.

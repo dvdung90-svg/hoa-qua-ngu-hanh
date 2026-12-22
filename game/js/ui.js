@@ -2,18 +2,25 @@
 (function (root) {
 'use strict';
 const D = root.D, B = root.B, L = root.L, A = root.A, Snd = root.Snd, Fight = root.Fight, ic = A.ic;
-const $ = (s, r = document) => r.querySelector(s), UI = root.UI = { W: 800 };
+const $ = (s, r = document) => r.querySelector(s), UI = root.UI = { W: 800, H: 400, big: false };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + 'tr' : Math.round(n).toLocaleString('vi-VN');
 const RES = { gold: 'Vàng', exp: 'EXP', gem: 'Ngọc', evo: 'Đá tiến hóa', eq: 'Đá trang bị', coin: 'Huy hiệu Boss', sta: 'Năng lượng' };
 let S, cur = 'home', arg = null, hist = [], ch = 1, selStage = null, selHero = null, flt = { el: '', role: '', rar: '', sort: 'pow' }, misTab = 'day', shopTab = 'gold', last = null, cid = null;
 
 // ---------- Khung hình: luôn ngang; điện thoại cầm dọc thì tự xoay ----------
-function fit() {
-  let w = innerWidth, h = innerHeight; const rot = h > w && matchMedia('(pointer:coarse)').matches, st = $('#stage'); if (rot) [w, h] = [h, w];
-  const W = Math.round(Math.max(700, Math.min(900, 400 * w / h))), k = Math.min(w / W, h / 400), x = (w - W * k) / 2, y = (h - 400 * k) / 2;
-  st.style.width = W + 'px'; st.style.transform = rot ? `translate(${innerWidth - y}px,${x}px) rotate(90deg) scale(${k})` : `translate(${x}px,${y}px) scale(${k})`;
-  const ch = UI.W !== W; UI.W = W; if (ch && S && cur !== 'battle') render();
+// Hai cỡ thiết kế: gọn (điện thoại) và rộng (máy tính, máy tính bảng). Khung luôn lấp đầy cửa sổ.
+function size() {
+  let w = innerWidth, h = innerHeight; const rot = h > w && matchMedia('(pointer:coarse)').matches, st = $('#stage'), old = UI.W + 'x' + UI.H; if (rot) [w, h] = [h, w];
+  if (cur !== 'battle') {      // đang đánh thì giữ nguyên sân, chỉ co giãn
+    UI.big = w >= 900 && h >= 540; const [bw, bh] = UI.big ? [1120, 630] : [700, 400], k = Math.min(w / bw, h / bh);
+    UI.W = Math.round(w / k); UI.H = Math.round(h / k); UI.W = Math.min(UI.W, Math.round(UI.H * 2.3)); UI.H = Math.min(UI.H, Math.round(UI.W * .85));
+  }
+  const k = Math.min(w / UI.W, h / UI.H), x = (w - UI.W * k) / 2, y = (h - UI.H * k) / 2;
+  st.style.width = UI.W + 'px'; st.style.height = UI.H + 'px'; st.classList.toggle('big', UI.big);
+  st.style.transform = rot ? `translate(${innerWidth - y}px,${x}px) rotate(90deg) scale(${k})` : `translate(${x}px,${y}px) scale(${k})`;
+  return old !== UI.W + 'x' + UI.H;
 }
+const fit = () => { if (size() && S && cur !== 'battle') render(); };
 let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1900); };
 const modal = h => { $('#modal').innerHTML = h ? `<div class="dim"><div class="panel box">${h}</div></div>` : ''; };
 let sayQ = [], sayEnd = null;
@@ -27,7 +34,7 @@ const res = k => `<div class="res" title="${RES[k]}">${ic[k]}${fmt(S[k])}${k ===
 const top = (t, l) => `<div class="top"><button class="btn sm back" data-a="back" aria-label="Quay lại">${ic.back}</button><h2 class="lite">${t}</h2><div class="sp"></div>${l.map(res).join('')}</div>`;
 const bg = k => `<img class="bg" src="${A.scene(k)}" alt="">`;
 const stars = n => ic.star.repeat(n) + '';
-const card = (id, o = {}) => { const h = D.HERO[id], me = S.heroes[id]; return `<button class="hc ${me ? '' : 'lock'} ${o.sel ? 'sel' : ''}" style="--c:${D.EL[h.el].c}" data-a="${o.a || 'hero'}:${id}"><img src="${A.svg(id, me ? me.evo : 0)}" alt="">${A.el(h.el)}<span class="rar" style="background:${D.RAR[h.rar].c}">${h.rar}</span>${o.in ? `<span class="in">${ic.team}</span>` : ''}${me && me.fav ? `<span class="hrt">${ic.heart}</span>` : ''}<span class="nm"><b>${me ? `Cấp ${me.lv} · ${me.star} sao` : `${S.shards[id] || 0}/${L.UNLOCK} mảnh`}</b>${h.n}</span></button>`; };
+const card = (id, o = {}) => { const h = D.HERO[id], me = S.heroes[id]; return `<button class="hc ${me ? '' : 'lock'} ${o.sel ? 'sel' : ''}" style="--c:${D.EL[h.el].c}" data-a="${o.a || 'hero'}:${id}"><img src="${A.svg(id, me ? me.evo : 0)}" alt="">${A.el(h.el)}<span class="rar" style="background:${D.RAR[h.rar].c}">${h.rar}</span>${o.in ? `<span class="in">${ic.team}</span>` : ''}${me && me.fav ? `<span class="hrt">${ic.heart}</span>` : ''}<span class="nm"><b>${me ? `Cấp ${me.lv} · ${me.star}★` : `${S.shards[id] || 0}/${L.UNLOCK} mảnh`}</b>${h.n}</span></button>`; };
 const itemName = it => D.GEAR[it.slot].names[it.tier - 1] + (it.lv ? ' +' + it.lv : ''), gearPct = it => '+' + (L.gearVal(it) * 100).toFixed(0) + '% ' + { atk: 'ATK', def: 'DEF', spd: 'SPD', hp: 'HP' }[D.GEAR[it.slot].s];
 const rwObj = o => `<div class="rw">${Object.keys(o).map(k => `<span>${ic[k]}${fmt(o[k])}</span>`).join('')}</div>`;
 const rwList = l => `<div class="rw">${l.map(r => r.k === 'item' ? `<span>${ic[r.x.slot]}${itemName(r.x)}</span>` : r.k === 'shard' ? `<span><img src="${A.svg(r.x)}" alt="">${r.n} mảnh</span>` : `<span>${ic[r.k]}${fmt(r.n)}</span>`).join('')}</div>`;
@@ -35,19 +42,25 @@ const sorted = f => D.HEROES.filter(h => (!f.el || h.el === f.el) && (!f.role ||
 
 const V = {
   home() {
-    const n = L.nextStage(), T = S.team.slice().sort((a, b) => L.power(b.id) - L.power(a.id)), X = [50, 33, 67, 18, 82], Z = [178, 136, 136, 108, 108];
+    const n = L.nextStage(), T = S.team.slice().sort((a, b) => L.power(b.id) - L.power(a.id)), X = UI.big ? [50, 37.5, 62.5, 28, 72] : [50, 33, 67, 18, 82], z = UI.big ? UI.H / 400 * .92 : Math.min(1.25, UI.H / 400), Z = [178, 136, 136, 108, 108].map(v => v * z);
     return bg('home') + `<div class="top"><button class="who" data-a="settings"><img src="${A.svg(T[0].id)}" alt=""><span><b>${esc(S.name)}</b><span style="font-size:12.5px;line-height:1.05;display:block">Cấp ${S.lv}</span><div class="bar"><i style="width:${S.xp / L.xpNeed(S.lv) * 100}%"></i></div></span></button><div class="sp"></div>${res('gold')}${res('gem')}${res('sta')}<button class="btn sm back" data-a="settings" aria-label="Cài đặt">${ic.cog}</button></div>
     <div class="logo">Hoa Quả Ngũ Hành</div>
-    <button class="btn gift ${L.loginReady() ? 'dot' : ''}" data-a="login">${ic.gift}Quà ngày</button>
+    <button class="btn gift ${L.loginReady() ? 'dot' : ''}" data-a="login">${ic.gift}Quà ngày</button>${UI.big ? V.side(n) : ''}
     <div class="crew">${T.map((t, i) => `<button style="left:${X[i]}%;width:${Z[i]}px;z-index:${9 - i};bottom:${i ? 14 : 0}px" data-a="hero:${t.id}" aria-label="${D.HERO[t.id].n}"><img src="${A.svg(t.id, S.heroes[t.id].evo)}" alt="" style="animation-delay:-${i * .4}s"></button>`).join('')}</div>
     <div class="dock"><button class="btn" data-a="go:team">${ic.team}Đội hình</button><button class="btn ${Object.keys(S.heroes).some(canUp) ? 'dot' : ''}" data-a="go:cards">${ic.cards}Thẻ bài</button><button class="btn go" data-a="go:map">${ic.map}<span>Chiến dịch<small>Màn ${n}, ${D.CH[n[0] - 1].n}</small></span></button><button class="btn ${L.misReady() ? 'dot' : ''}" data-a="go:quest">${ic.quest}Nhiệm vụ</button><button class="btn" data-a="go:shop">${ic.shop}Cửa hàng</button></div>`;
   },
+  // Hai bảng bên của trang chủ trên màn hình rộng
+  side(n) {
+    const st = D.stage(n), p = L.teamPower(), fp = L.foePower(st), done = S.clear['6-10'];
+    return `<section class="panel aside l"><h2>${done ? 'Đã phá đảo!' : 'Trận kế tiếp'}</h2><div>Màn ${n}, ${st.kind.toLowerCase()} ở ${D.CH[st.c - 1].n}</div><div class="foes">${st.foes.map(f => `<div title="${f.n}"><img src="${A.svg(f.id)}" alt="${f.n}">${A.el(f.el)}</div>`).join('')}</div><div>Lực chiến đội <b style="color:${p >= fp ? '#23752b' : '#b81e3f'}">${fmt(p)}</b>, địch ${fmt(fp)}</div>${st.join && !L.S.clear[n] ? `<div class="rw"><span style="background:#ffd9ec"><img src="${A.svg(st.join)}" alt="">Nhận ${D.HERO[st.join].n}</span></div>` : ''}<button class="btn go" data-a="fight:${n}">Chiến đấu ${ic.sta}${st.cost}</button></section>
+    <section class="panel aside r"><h2>Nhiệm vụ hôm nay</h2>${L.MIS.day.map(m => { const s = L.misState('day', m), v = Math.min(m.need, m.v()); return `<div class="mini"><div class="sp"><div class="row" style="gap:4px"><span class="sp">${m.n}</span><b>${v}/${m.need}</b></div><div class="bar"><i style="width:${v / m.need * 100}%"></i></div></div>${s === 1 ? `<button class="btn sm ok" data-a="claimd:${m.id}">Nhận</button>` : s === 2 ? '<span class="ok-t">Xong</span>' : ''}</div>`; }).join('')}</section>`;
+  },
   map() {
     const c = D.CH[ch - 1], w = UI.W, xs = [.06, .15, .245, .33, .25, .15, .07, .17, .28, .47], ys = [.33, .27, .33, .47, .57, .53, .72, .83, .78, .70];
-    const X = i => selStage ? xs[i] * w : (.08 + i * .088 + (i === 9 ? .03 : 0)) * w, Y = i => selStage ? ys[i] * 400 + 8 : 235 + Math.sin(i * 1.15) * 72;
+    const H = UI.H, X = i => selStage ? xs[i] * w * (UI.big ? 1.06 : 1) + (UI.big ? 12 : 0) : (.08 + i * .088 + (i === 9 ? .03 : 0)) * w, Y = i => selStage ? ys[i] * H + 8 : H * (.59 + Math.sin(i * 1.15) * .18);
     const pts = [...Array(10)].map((_, i) => [X(i), Y(i)]), line = 'M' + pts.map(p => p.map(Math.round).join(' ')).join('L');
     return bg(c.el) + top('', ['gold', 'sta']).replace('<h2 class="lite"></h2>', `<div class="tabs scroll">${D.CH.map((x, i) => `<button class="tab ${ch === i + 1 ? 'on' : ''} ${L.open(i + 1 + '-1') ? '' : 'no'}" data-a="ch:${i + 1}">${A.el(x.el)}${UI.W > 780 || ch === i + 1 ? x.n : ''}</button>`).join('')}</div>`) +
-      `<svg class="path" viewBox="0 0 ${w} 400"><path d="${line}" fill="none" stroke="#3a1430" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/><path d="${line}" fill="none" stroke="#fff6df" stroke-width="7" stroke-dasharray="2 15" stroke-linecap="round"/></svg>` +
+      `<svg class="path" viewBox="0 0 ${w} ${H}"><path d="${line}" fill="none" stroke="#3a1430" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/><path d="${line}" fill="none" stroke="#fff6df" stroke-width="7" stroke-dasharray="2 15" stroke-linecap="round"/></svg>` +
       pts.map((p, i) => { const id = ch + '-' + (i + 1), cl = S.clear[id], op = L.open(id); return `<button class="node ${i === 9 ? 'boss' : ''} ${op ? cl ? '' : 'now' : 'no'}" style="left:${p[0]}px;top:${p[1]}px;${selStage === id ? 'outline:4px solid #fff' : ''}" data-a="stage:${id}" aria-label="Màn ${id}">${i === 9 ? `<img src="${A.svg('b' + (ch - 1))}" alt="" style="transform:scaleX(-1)">` : op ? i + 1 : ic.lock}${cl ? `<span class="st">${[1, 2, 3].map(n => n <= cl ? ic.star : ic.star0).join('')}</span>` : ''}</button>`; }).join('') +
       (selStage ? V.stage(selStage) : `<h2 class="lite" style="position:absolute;left:18px;bottom:16px">${c.sub}</h2>`);
   },
@@ -61,15 +74,15 @@ const V = {
     <div class="row"><button class="btn sm" data-a="go:team">Đội hình</button><button class="btn go sp" data-a="fight:${id}" ${L.open(id) ? '' : 'disabled'}>${L.open(id) ? `Chiến đấu ${ic.sta}${st.cost}` : 'Chưa mở'}</button></div></div>`;
   },
   team() {
-    const T = S.team, syn = B.synergy(T), CX = p => (2 - p % 3) * 114, CY = p => (p / 3 | 0) * 89, sel = selHero && T.find(t => t.id === selHero);
+    const T = S.team, syn = B.synergy(T), CX = p => (2 - p % 3) * 114, CY = p => (p / 3 | 0) * 89, sel = selHero && T.find(t => t.id === selHero), fz = Math.min(UI.W * .42 / 330, (UI.H - (UI.big ? 104 : 76)) / 290, 1.75);
     const reso = Object.keys(syn.cnt).filter(e => syn.cnt[e] > 1).map(e => `${A.el(e)} ${syn.cnt[e]} người: +${D.RESO[syn.cnt[e]] * 100}% chỉ số chính${syn.cnt[e] === 5 ? '. ' + D.RESO5[e] : ''}`);
     if (syn.five) reso.unshift('<b>Ngũ Hành Hợp Nhất:</b> +10% HP, +5% ATK'); [...new Set(syn.links.map(l => l.el))].forEach(e => { const f = Object.keys(D.FEEDS).find(k => D.FEEDS[k] === e); reso.push(`${D.EL[f].n} sinh ${D.EL[e].n}: ${D.LINK[e].d}`); });
     return bg('M') + top('Đội hình', []).replace('</div></div>', `</div><div class="res">Lực chiến ${fmt(L.teamPower())}</div><button class="btn sm ok" data-a="auto">Xếp tự động</button></div>`) +
-    `<div class="field">${[...Array(9)].map((_, p) => { const t = T.find(x => x.pos === p); return `<button class="cell ${t ? 'has' : ''} ${selHero && !(t && t.id === selHero) ? 'can' : ''} ${t && t.id === selHero ? 'on' : ''}" style="left:${CX(p)}px;top:${CY(p)}px" data-a="cell:${p}" aria-label="Ô ${p + 1}">${t ? `<img src="${A.svg(t.id, S.heroes[t.id].evo)}" alt="${D.HERO[t.id].n}">${A.el(D.HERO[t.id].el)}<small>${S.heroes[t.id].lv}</small>` : ''}</button>`; }).join('')}
+    `<div class="fw" style="transform:scale(${fz})"><div class="field">${[...Array(9)].map((_, p) => { const t = T.find(x => x.pos === p); return `<button class="cell ${t ? 'has' : ''} ${selHero && !(t && t.id === selHero) ? 'can' : ''} ${t && t.id === selHero ? 'on' : ''}" style="left:${CX(p)}px;top:${CY(p)}px" data-a="cell:${p}" aria-label="Ô ${p + 1}">${t ? `<img src="${A.svg(t.id, S.heroes[t.id].evo)}" alt="${D.HERO[t.id].n}">${A.el(D.HERO[t.id].el)}<small>${S.heroes[t.id].lv}</small>` : ''}</button>`; }).join('')}
     <svg class="lk" viewBox="0 0 330 262">${syn.links.map(l => { const x1 = CX(l.from) + 51, y1 = CY(l.from) + 40, x2 = CX(l.to) + 51, y2 = CY(l.to) + 40, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, a = Math.atan2(y2 - y1, x2 - x1) * 57.3; return `<g transform="translate(${mx} ${my}) rotate(${a})"><path d="M-13 -6H2V-13L15 0L2 13V6H-13Z" fill="${D.EL[l.el].c}" stroke="#3a1430" stroke-width="3" stroke-linejoin="round"/></g>`; }).join('')}</svg></div>
-    <div class="cols lite"><span>Tuyến sau</span><span>Tuyến giữa</span><span>Tuyến trước</span></div>
-    <div class="panel pick">${selHero ? `<div class="row"><h3>${D.HERO[selHero].n}</h3><div class="sp"></div><button class="btn sm" data-a="hero:${selHero}">Chi tiết</button>${sel ? `<button class="btn sm" data-a="off:${selHero}">Bỏ ra</button>` : ''}</div>${sel ? `<div style="font-size:13px">Chọn mục tiêu:</div><div class="chips wrap">${Object.keys(D.TACTIC).map(k => `<button class="chip ${(S.tac[selHero] || L.defTac(selHero)) === k ? 'on' : ''}" data-a="tac:${k}">${D.TACTIC[k][0]}</button>`).join('')}</div>` : '<div style="font-size:13.5px">Chạm vào một ô bên trái để đặt vào đội.</div>'}` : `<div style="font-size:13.5px">${reso.length ? reso.join('<br>') : 'Chạm một nhân vật, rồi chạm ô muốn đặt. Đứng cạnh nhau theo vòng tương sinh sẽ được cộng chỉ số.'}</div>`}
-    <div class="grid scroll sp" style="grid-template-columns:repeat(auto-fill,minmax(78px,1fr))">${sorted({ sort: 'pow' }).filter(h => S.heroes[h.id]).map(h => card(h.id, { a: 'pick', in: T.some(t => t.id === h.id), sel: selHero === h.id })).join('')}</div></div>`;
+    <div class="cols lite"><span>Tuyến sau</span><span>Tuyến giữa</span><span>Tuyến trước</span></div></div>
+    <div class="panel pick" style="left:${Math.round((UI.big ? 44 : 28) + 330 * fz)}px">${selHero ? `<div class="row"><h3>${D.HERO[selHero].n}</h3><div class="sp"></div><button class="btn sm" data-a="hero:${selHero}">Chi tiết</button>${sel ? `<button class="btn sm" data-a="off:${selHero}">Bỏ ra</button>` : ''}</div>${sel ? `<div style="font-size:13px">Chọn mục tiêu:</div><div class="chips wrap">${Object.keys(D.TACTIC).map(k => `<button class="chip ${(S.tac[selHero] || L.defTac(selHero)) === k ? 'on' : ''}" data-a="tac:${k}">${D.TACTIC[k][0]}</button>`).join('')}</div>` : '<div style="font-size:13.5px">Chạm vào một ô bên trái để đặt vào đội.</div>'}` : `<div style="font-size:13.5px">${reso.length ? reso.join('<br>') : 'Chạm một nhân vật, rồi chạm ô muốn đặt. Đứng cạnh nhau theo vòng tương sinh sẽ được cộng chỉ số.'}</div>`}
+    <div class="grid scroll sp" style="grid-template-columns:repeat(auto-fill,minmax(${UI.big ? 104 : 78}px,1fr))">${sorted({ sort: 'pow' }).filter(h => S.heroes[h.id]).map(h => card(h.id, { a: 'pick', in: T.some(t => t.id === h.id), sel: selHero === h.id })).join('')}</div></div>`;
   },
   cards() {
     const l = sorted(flt), chip = (k, v, t) => `<button class="chip ${flt[k] === v ? 'on' : ''}" data-a="flt:${k}:${v}">${t}</button>`;
@@ -100,7 +113,7 @@ const V = {
 };
 const canUp = id => L.canEvo(id) || (L.starCost(id) && (S.shards[id] || 0) >= L.starCost(id));
 function render() {
-  L.roll(); const o = $('#scr .scroll.sp') || $('.hero-r'), y = o ? o.scrollTop : 0, key = cur + (arg || ''); $('#scr').innerHTML = V[cur](arg);
+  L.roll(); size(); const o = $('#scr .scroll.sp') || $('.hero-r'), y = o ? o.scrollTop : 0, key = cur + (arg || ''); $('#scr').innerHTML = V[cur](arg);
   if (render.k === key) { const n = $('#scr .scroll.sp') || $('.hero-r'); if (n) n.scrollTop = y; } render.k = key; Snd.music('home');
   const on = $('.top .tab.on'); if (on) { const p = on.parentNode; p.scrollLeft = on.offsetLeft - p.offsetLeft - 60; }
 }
@@ -109,7 +122,7 @@ function gearBox(slot) {
   const me = S.heroes[arg], l = S.items.filter(i => i.slot === slot).sort((a, b) => L.gearVal(b) - L.gearVal(a)); cid = slot;
   modal(`<div class="row" style="width:460px"><h2>${D.GEAR[slot].n}</h2><div class="sp"></div>${res('eq')}${res('gold')}<button class="btn sm" data-a="close">Đóng</button></div><div class="scroll" style="max-height:270px">${l.map(it => { const w = L.wearer(it.id), c = L.eqCost(it), on = me.gear[slot] === it.id; return `<div class="line">${ic[slot]}<div class="sp"><h3>${itemName(it)}</h3><span style="font-size:13px">${gearPct(it)}${w ? ', ' + (on ? 'đang mặc' : D.HERO[w].n + ' đang mặc') : ''}</span></div><button class="btn sm" data-a="upi:${it.id}" ${it.lv < 10 && S.eq >= c.eq && S.gold >= c.gold ? '' : 'disabled'}>${it.lv < 10 ? `Nâng ${ic.eq}${c.eq} ${ic.gold}${fmt(c.gold)}` : 'Tối đa'}</button>${w ? '' : `<button class="btn sm" data-a="sell:${it.id}">Tách</button>`}<button class="btn sm ok" data-a="${on ? 'uneq' : 'eq'}:${it.id}">${on ? 'Tháo' : 'Mặc'}</button></div>`; }).join('') || '<p>Chưa có món nào. Trang bị rơi ở màn 4, màn 8 và Boss, hoặc mua ở Cửa hàng.</p>'}</div>`);
 }
-const settings = () => modal(`<h2>Cài đặt</h2><div class="row"><label for="nm">Tên</label><input id="nm" maxlength="16" value="${esc(S.name)}"><button class="btn sm ok" data-a="name">Lưu</button></div><div class="row"><button class="btn sm sp" data-a="opt:mus">Nhạc: ${S.opt.mus ? 'bật' : 'tắt'}</button><button class="btn sm sp" data-a="opt:sfx">Âm thanh: ${S.opt.sfx ? 'bật' : 'tắt'}</button></div><p style="font-size:13.5px;max-width:380px">Tiến trình được lưu trên máy này. Xóa dữ liệu ứng dụng sẽ mất tiến trình.</p><div class="row"><button class="btn sm" data-a="wipe">Chơi lại từ đầu</button><div class="sp"></div><button class="btn sm go" data-a="close">Đóng</button></div>`);
+const settings = () => modal(`<div class="row"><h2>Cài đặt</h2><div class="sp"></div>${document.fullscreenEnabled ? `<button class="btn sm" data-a="full">Toàn màn hình</button>` : ''}${UI.install ? '<button class="btn sm ok" data-a="install">Cài lên máy</button>' : ''}</div><div class="row"><label for="nm">Tên</label><input id="nm" maxlength="16" value="${esc(S.name)}"><button class="btn sm ok" data-a="name">Lưu</button></div><div class="row"><button class="btn sm sp" data-a="opt:mus">Nhạc: ${S.opt.mus ? 'bật' : 'tắt'}</button><button class="btn sm sp" data-a="opt:sfx">Âm thanh: ${S.opt.sfx ? 'bật' : 'tắt'}</button></div><p style="font-size:13.5px;max-width:430px">Tiến trình lưu trong trình duyệt này. Muốn chơi tiếp ở máy khác, hãy dùng mã tiến trình.${UI.big ? '<br>Phím tắt: Enter chọn nút hồng, Esc quay lại, Space tạm dừng, 1 2 3 đổi tốc độ.' : ''}</p><div class="row"><button class="btn sm ok" data-a="code">Mã tiến trình</button><button class="btn sm" data-a="wipe">Chơi lại từ đầu</button><div class="sp"></div><button class="btn sm go" data-a="close">Đóng</button></div>`);
 
 // ---------- Trận đấu ----------
 function fight(id) {
@@ -153,6 +166,13 @@ const X = {
   recruit: () => { if (L.recruit(arg)) { L.save(); render(); joinBox(arg); joinBox.old = ''; } },
   gear: gearBox, eq: i => { L.equip(arg, +i); L.save(); render(); gearBox(cid); }, uneq: () => { L.unequip(arg, cid); L.save(); render(); gearBox(cid); }, upi: i => { if (L.upItem(+i)) Snd.sfx('up'); L.save(); render(); gearBox(cid); }, sell: i => { const v = L.sellItem(+i); if (v) toast(`Nhận ${v} đá trang bị`); L.save(); render(); gearBox(cid); }, autoeq: () => { toast(L.autoEquip(arg) ? 'Đã mặc trang bị tốt nhất' : 'Không có món nào tốt hơn'); L.save(); render(); },
   mt: t => { misTab = t; render(); }, claim: id => { if (L.claim(misTab, id)) { Snd.sfx('coin'); toast('Đã nhận thưởng'); } render(); }, st: t => { shopTab = t; render(); }, buy: id => { if (L.buy(shopTab, id)) { Snd.sfx('coin'); toast('Đã đổi thành công'); } render(); },
+  claimd: id => { if (L.claim('day', id)) { Snd.sfx('coin'); toast('Đã nhận thưởng'); } render(); },
+  full: () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => toast('Trình duyệt không cho mở toàn màn hình')); modal(''); },
+  install: () => { const p = UI.install; UI.install = null; modal(''); if (p) p.prompt(); },
+  code: () => modal(`<div class="row" style="width:480px"><h2>Mã tiến trình</h2><div class="sp"></div><button class="btn sm" data-a="settings">Quay lại</button></div><label for="mycode">Mã của máy này</label><div class="row"><input id="mycode" class="sp" readonly value="${L.exportCode()}"><button class="btn sm ok" data-a="copy">Sao chép</button></div><label for="incode">Dán mã từ máy khác</label><div class="row"><input id="incode" class="sp" autocomplete="off" placeholder="HQNH1..."><button class="btn sm go" data-a="load">Nạp mã</button></div><p style="font-size:13.5px;max-width:480px">Nạp mã sẽ thay toàn bộ tiến trình đang có trên máy này.</p>`),
+  copy: () => { const i = $('#mycode'), ok = () => toast('Đã sao chép mã'); i.select(); const old = () => document.execCommand('copy') ? ok() : toast('Hãy bấm Ctrl+C để sao chép'); navigator.clipboard ? navigator.clipboard.writeText(i.value).then(ok, old) : old(); },
+  load: () => { const s = L.readCode($('#incode').value); if (!s) return toast('Mã không đúng hoặc bị thiếu ký tự'); UI.inc = s; modal(`<h2>Thay tiến trình hiện tại?</h2><p>Mã này: cấp ${s.lv}, ${Object.keys(s.heroes).length} nhân vật, qua ${Object.keys(s.clear).length} màn.<br>Máy này: cấp ${S.lv}, ${Object.keys(S.heroes).length} nhân vật, qua ${Object.keys(S.clear).length} màn.</p><div class="row"><button class="btn sp" data-a="code">Giữ máy này</button><button class="btn go" data-a="load2">Dùng mã</button></div>`); },
+  load2: () => { L.S = UI.inc; L.save(); boot(); },
   login: () => { const n = S.login.n % 7, ok = L.loginReady(); modal(`<h2>Quà đăng nhập 7 ngày</h2><div class="row" style="align-items:stretch">${L.LOGIN.map((g, i) => `<div class="good" style="width:78px;${i === n && ok ? 'background:#ffe08a;border-color:#3a1430' : i < n ? 'opacity:.45' : ''}"><b>Ngày ${i + 1}</b>${Object.keys(g).map(k => `<span>${ic[k]}<br>${g[k]}</span>`).join('')}</div>`).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Đóng</button><button class="btn go" data-a="take" ${ok ? '' : 'disabled'}>${ok ? 'Nhận quà' : 'Mai quay lại nhé'}</button></div>`); },
   take: () => { if (L.takeLogin()) { Snd.sfx('coin'); toast('Đã nhận quà đăng nhập'); } modal(''); render(); },
   opt: k => { S.opt[k] = !S.opt[k]; Snd[k + 'On'] = S.opt[k]; L.save(); settings(); }, name: () => { S.name = $('#nm').value.trim() || 'Thủ Lĩnh'; L.save(); modal(''); render(); },
@@ -170,7 +190,20 @@ UI.back = () => {
   if (cur === 'home') return false; const p = hist.pop() || ['home', null]; go(p[0], p[1], true); return true;
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; Snd.unlock(); Snd.sfx('tap'); const [a, ...r] = b.dataset.a.split(':'); X[a](...r); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') UI.back(); });
+document.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key, inp = e.target.tagName === 'INPUT';
+  if (k === 'Escape') return UI.back(); if (inp) return;
+  const talk = $('#tip').innerHTML, mod = $('#modal').innerHTML;
+  if (k === 'Enter' || k === ' ' && (talk || mod)) {
+    if (e.target.dataset && e.target.dataset.a && !talk) return;      // nút đang được chọn tự xử lý
+    const b = talk ? $('#tip button') : mod ? $('#modal .btn.go')?.closest('[data-a]') || $('#modal .btn.ok') : [...document.querySelectorAll('#scr .btn.go:not([disabled])')][0];
+    if (b) { e.preventDefault(); b.click(); }
+  } else if (cur === 'battle' && !mod) {
+    if (k === ' ') { e.preventDefault(); X.pause(); } else if ('123'.includes(k)) { const n = +k; if (n > (S.clear['1-10'] ? 3 : 2)) return toast('Tốc độ 3x mở sau khi qua Boss chương 1'); S.opt.spd = n; Fight.speed(n); $('#sp').textContent = n + 'x'; L.save(); }
+  }
+});
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); UI.install = e; });
+if (location.protocol === 'https:' && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => { /* nơi không cho phép thì bỏ qua */ });
 document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && cur === 'battle' && !$('#modal').innerHTML) X.pause(); });
 addEventListener('resize', fit);

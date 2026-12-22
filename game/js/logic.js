@@ -25,6 +25,23 @@ L.load = () => {
   const f = L.fresh(); L.S = s && s.v === 1 ? { ...f, ...s, opt: { ...f.opt, ...s.opt } } : f; L.roll(); return L.S;
 };
 L.save = () => { try { root.localStorage.setItem(KEY, JSON.stringify(L.S)); } catch (e) { /* trình duyệt chặn lưu */ } };
+// ----- Mã tiến trình: mang bản lưu sang máy khác -----
+L.exportCode = () => { const b = new TextEncoder().encode(JSON.stringify(L.S)); let s = ''; b.forEach(c => { s += String.fromCharCode(c); }); return 'HQNH1.' + btoa(s); };
+L.readCode = code => {     // chỉ nhận dữ liệu hợp lệ, dựng lại từng trường; sai thì trả null
+  try {
+    code = String(code).replace(/\s+/g, ''); if (!code.startsWith('HQNH1.')) return null;
+    const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.slice(6)), c => c.charCodeAt(0)))); if (o.v !== 1) return null;
+    const f = L.fresh(), int = (v, a, b, d = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.floor(v))) : d, s = { ...f, name: String(o.name || f.name).slice(0, 16) };
+    const nums = (x, ok = k => /^[\w-]{1,20}$/.test(k)) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => ok(k) && Number.isFinite(v)).map(([k, v]) => [k, int(v, 0, 1e9)]));
+    for (const k of ['xp', 'gold', 'exp', 'gem', 'evo', 'eq', 'coin', 'sta']) s[k] = int(o[k], 0, 1e9); s.lv = int(o.lv, 1, 999); s.nid = int(o.nid, 1, 1e9); s.staT = Math.min(L.now(), int(o.staT, 0, 1e15));
+    s.items = (o.items || []).filter(i => D.GEAR[i.slot] && Number.isInteger(i.id)).map(i => ({ id: i.id, slot: i.slot, tier: int(i.tier, 1, 5), lv: int(i.lv, 0, 10) })); s.items.forEach(i => { s.nid = Math.max(s.nid, i.id + 1); });
+    s.heroes = {}; for (const id in o.heroes) { if (!D.HERO[id]) continue; const h = o.heroes[id], evo = int(h.evo, 0, 2), gear = {}; for (const g in D.GEAR) if (s.items.some(i => i.slot === g && i.id === (h.gear || {})[g])) gear[g] = h.gear[g]; s.heroes[id] = { lv: int(h.lv, 1, CAP[evo]), star: int(h.star, 1, 6), evo, gear, fav: !!h.fav }; }
+    s.team = (o.team || []).filter((t, i, a) => s.heroes[t.id] && Number.isInteger(t.pos) && t.pos >= 0 && t.pos < 9 && a.findIndex(x => x.id === t.id || x.pos === t.pos) === i).slice(0, 5).map(t => ({ id: t.id, pos: t.pos })); if (!s.team.length) return null;
+    s.tac = Object.fromEntries(Object.entries(o.tac || {}).filter(([k, v]) => D.HERO[k] && D.TACTIC[v])); s.shards = nums(o.shards, k => !!D.HERO[k]); s.clear = Object.fromEntries(Object.entries(nums(o.clear, k => /^[1-6]-(10|[1-9])$/.test(k))).map(([k, v]) => [k, Math.min(3, v)]));
+    s.claimed = nums(o.claimed); s.tot = nums(o.tot); s.seen = nums(o.seen); const per = (x, d) => x && /^\d{4}-\d\d-\d\d$/.test(x.k) ? { k: x.k, c: nums(x.c), claimed: nums(x.claimed), buy: nums(x.buy) } : d; s.day = per(o.day, f.day); s.wk = per(o.wk, f.wk);
+    s.login = { n: int((o.login || {}).n, 0, 1e6), last: /^\d{4}-\d\d-\d\d$/.test((o.login || {}).last) ? o.login.last : '' }; const p = o.opt || {}; s.opt = { sfx: p.sfx !== false, mus: p.mus !== false, spd: int(p.spd, 1, 3) }; return s;
+  } catch (e) { return null; }
+};
 L.roll = () => {
   const S = L.S; if (S.day.k !== today()) S.day = { k: today(), c: {}, claimed: {}, buy: {} }; if (S.wk.k !== week()) S.wk = { k: week(), c: {}, claimed: {} };
   if (S.sta < STA_MAX) { const n = Math.floor((L.now() - S.staT) / STA_MS); if (n > 0) { S.sta = Math.min(STA_MAX, S.sta + n); S.staT += n * STA_MS; } } else S.staT = L.now();
