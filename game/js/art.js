@@ -1,0 +1,161 @@
+/* Toàn bộ hình vẽ bằng SVG sinh từ mã: 25 hoa quả, 25 quái, 6 Boss, phong cảnh, biểu tượng.
+   Muốn dùng tranh của họa sĩ: đặt file ảnh vào thư mục img rồi khai báo trong A.CUSTOM. */
+(function (root) {
+'use strict';
+const D = root.D, INK = '#3a1430', cache = {};
+const A = { CUSTOM: { /* dau: 'img/dau.png' */ } };
+const O = `stroke="${INK}" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"`;
+const P = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, C = (x, y, r, f, e = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`, E = (x, y, a, b, f, e = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${e}/>`;
+const uri = s => 'data:image/svg+xml,' + encodeURIComponent(s);
+const wrap = (s, vb = '0 0 200 200') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="400" height="400">${s}</svg>`;
+
+// Thân có khối: màu nền, vệt sáng trên trái, mảng tối dưới phải, hoa văn cắt theo thân
+function body(d, base, dark, light, pat = '') {
+  return `<defs><clipPath id="b"><path d="${d}"/></clipPath><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${base}"/></linearGradient></defs>` +
+    P(d, 'url(#g)') + `<g clip-path="url(#b)">${pat}<path d="M210 40C190 120 150 176 40 182L60 230H230Z" fill="${dark}" opacity=".45"/><ellipse cx="68" cy="66" rx="20" ry="11" fill="#fff" opacity=".55" transform="rotate(-38 68 66)"/></g>` + P(d, 'none', O);
+}
+const ell = (x, y, a, b) => `M${x - a} ${y}A${a} ${b} 0 1 1 ${x + a} ${y}A${a} ${b} 0 1 1 ${x - a} ${y}Z`;
+const leaf = (x, y, r, f = '#4fae3f', s = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">` + P('M0 0C8 -20 32 -22 44 -6C32 10 10 12 0 0Z', f, O) + P('M6 -2C18 -6 28 -7 36 -6', 'none', `stroke="${INK}" stroke-width="2.5" opacity=".5"`) + '</g>';
+const stem = (x = 100, y = 44, f = '#7a4a22') => P(`M${x} ${y}C${x - 2} ${y - 12} ${x + 4} ${y - 20} ${x + 10} ${y - 24}`, 'none', `stroke="${INK}" stroke-width="13" stroke-linecap="round"`) + P(`M${x} ${y}C${x - 2} ${y - 12} ${x + 4} ${y - 20} ${x + 10} ${y - 24}`, 'none', `stroke="${f}" stroke-width="5" stroke-linecap="round"`);
+const dots = (n, f, fn) => Array.from({ length: n }, (_, i) => fn(i, f)).join('');
+const poly = (n, cx, cy, a, b, k) => 'M' + Array.from({ length: n * 2 }, (_, i) => { const t = i / n * Math.PI, q = i % 2 ? 1 : k; return (cx + Math.cos(t) * a * q).toFixed(1) + ' ' + (cy + Math.sin(t) * b * q).toFixed(1); }).join('L') + 'Z';
+
+const APPLE = 'M100 56C84 40 40 44 34 92C28 140 66 178 86 176C94 175 106 175 114 176C134 178 172 140 166 92C160 44 116 40 100 56Z';
+const PEAR = 'M100 34C76 34 74 62 66 82C58 100 34 112 36 140C38 168 70 178 100 178C130 178 162 168 164 140C166 112 142 100 134 82C126 62 124 34 100 34Z';
+const PEACH = 'M100 176C60 172 32 140 36 104C40 64 78 46 104 58C132 44 164 66 165 104C166 142 138 172 100 176Z';
+const BANANA = 'M66 28C56 58 50 118 78 154C100 182 146 184 160 160C164 152 158 148 150 146C124 136 112 92 96 30C92 18 70 16 66 28Z';
+const banana = (a, b, c) => body(BANANA, a, b, c, P('M82 30C78 84 90 140 150 158', 'none', `stroke="${b}" stroke-width="5" opacity=".55"`)) + P('M66 28C70 16 92 18 96 30L90 36C84 32 76 32 70 36Z', '#6b4a1e', O);
+
+const FRUIT = {
+  saurieng: () => [body(poly(15, 100, 112, 74, 66, 1.17), '#c9b02c', '#6f6310', '#eedd6a', dots(26, '#8f7f18', (i, f) => { const x = 44 + (i * 37) % 118, y = 62 + (i * 23) % 104; return P(`M${x} ${y}l7 -13l7 13Z`, f, 'opacity=".75"'); })) + stem(100, 40), 100, 112],
+  mit: () => [body('M100 34C58 34 34 68 34 112C34 154 62 180 100 180C138 180 166 154 166 112C166 68 142 34 100 34Z', '#b8bd3a', '#5f6a16', '#e2e27a', dots(64, '#7d8420', (i, f) => C(40 + (i % 8) * 18 + (i >> 3) % 2 * 9, 44 + (i >> 3) * 18, 4, f, 'opacity=".7"'))) + stem(100, 38), 100, 112],
+  chuoikiem: () => [banana('#ffd42e', '#c98a00', '#fff29a'), 92, 98, .82],
+  chuoida: () => [banana('#e0ab4a', '#8a5a1c', '#f8d68e'), 92, 98, .82],
+  lengan: () => [body(PEAR, '#dfe3d0', '#8f9a8c', '#ffffff', dots(14, '#b9c2ae', (i, f) => C(50 + i * 43 % 100, 90 + i * 29 % 80, 2.6, f))) + stem() + leaf(104, 34, -14, '#9cc3a4'), 100, 122],
+  lethanh: () => [body(PEAR, '#a5d63f', '#4f8418', '#e2f79a', dots(14, '#6da322', (i, f) => C(50 + i * 43 % 100, 90 + i * 29 % 80, 2.6, f))) + stem() + leaf(104, 34, -14) + leaf(98, 36, 196, '#77c653', .8), 100, 122],
+  taovang: () => [body(APPLE, '#ffc21f', '#c77400', '#fff09a') + stem(100, 58) + leaf(106, 42, -12, '#e9a70c'), 100, 116],
+  taoluc: () => [body(APPLE, '#5fc14a', '#1f7a35', '#c4f090') + stem(100, 58) + leaf(106, 42, -12, '#2f9a48'), 100, 116],
+  duahau: () => [body(ell(100, 110, 70, 68), '#4db04a', '#155c2d', '#a6e37c', [[28], [58], [92], [128], [160]].map(([x], i) => P(`M${x} 30Q${x + (x - 95) * .55} 110 ${x + 4} 190L${x + 16} 190Q${x + 16 + (x - 95) * .45} 110 ${x + 14} 30Z`, '#1d6b33')).join('')) + stem(100, 46, '#5d9a3a') + leaf(108, 30, 8, '#5fc14a', .7), 100, 112],
+  xoai: () => [body('M120 38C70 28 30 74 34 122C38 164 74 182 108 176C150 168 172 130 166 90C162 60 146 44 120 38Z', '#ffb62e', '#d8641a', '#c9e05a') + stem(120, 42) + leaf(124, 28, 6), 100, 116],
+  kiwi: () => [body(ell(100, 110, 72, 68), '#8a5c2f', '#4b2c12', '#b98a52') + E(104, 113, 57, 54, '#8fd03e', `stroke="#f4ffd0" stroke-width="6"`) + dots(18, '#26340f', (i, f) => { const t = i / 18 * 6.283; return E(104 + Math.cos(t) * 44, 113 + Math.sin(t) * 42, 3, 4.6, f, `transform="rotate(${t * 57.3 + 90} ${104 + Math.cos(t) * 44} ${113 + Math.sin(t) * 42})"`); }) + leaf(100, 42, -30), 104, 112, .86],
+  vietquat: () => [body(ell(100, 112, 70, 66), '#4c6fd8', '#22307c', '#a9c4ff') + P('M66 56L74 34L88 46L100 28L112 46L126 34L134 56C116 66 84 66 66 56Z', '#33479f', O) + E(100, 54, 18, 5, '#1d2860'), 100, 116],
+  nho: () => [[[66, 74], [100, 68], [134, 74], [52, 104], [148, 104], [68, 138], [132, 138], [100, 160], [100, 112]].map(([x, y], i) => C(x, y, i === 8 ? 44 : 25, i === 8 ? '#8c55cf' : '#6d38b0', O) + E(x - 9, y - 10, 6, 4, '#fff', 'opacity=".5"')).join('') + '<defs><clipPath id="b"><rect width="200" height="200"/></clipPath></defs>' + stem(100, 46, '#5d9a3a') + leaf(104, 40, -10, '#4fae3f', 1.1), 100, 114, .8],
+  dua: () => [body(ell(100, 110, 72, 68), '#94602f', '#4d2b10', '#c79458', dots(20, '#6a3f1a', (i, f) => P(`M${36 + i * 31 % 126} ${50 + i * 17 % 110}q6 10 2 20`, 'none', `stroke="${f}" stroke-width="3.5" stroke-linecap="round"`))) + P('M44 66C56 38 80 32 100 32C122 32 146 40 156 66C140 58 130 74 116 62C104 74 90 60 78 70C66 58 56 72 44 66Z', '#f7f2e4', O), 100, 116],
+  man: () => [body(PEACH, '#7a3f9e', '#3d1a5c', '#c79be6', P('M104 58C92 90 94 130 100 176', 'none', 'stroke="#4d2470" stroke-width="5" opacity=".7"')) + stem(104, 58) + leaf(108, 44, -10), 100, 116],
+  camthuy: () => [body(ell(100, 112, 70, 67), '#ffa02e', '#d35c10', '#ffe08a', dots(18, '#e07a14', (i, f) => C(44 + i * 41 % 112, 60 + i * 27 % 104, 2.6, f))) + P('M100 50C86 34 92 20 102 8C112 20 118 34 100 50Z', '#4db8f0', O) + E(98, 30, 3, 7, '#fff', 'opacity=".7"'), 100, 114],
+  dau: () => [body('M100 182C70 172 30 122 36 84C42 54 76 50 100 58C124 50 158 54 164 84C170 122 130 172 100 182Z', '#ec2f3f', '#97112f', '#ff8d78', dots(17, '#ffd76a', (i, f) => { const w = i % 5, q = i / 5 | 0, x = 52 + w * 24 + q % 2 * 12, y = 82 + q * 24; return E(x, y, 2.6, 4.4, f); })) + P('M100 64C88 76 74 76 62 70C70 64 72 58 72 50C82 54 90 50 96 38L104 38C110 50 118 54 128 50C128 58 130 64 138 70C126 76 112 76 100 64Z', '#4fae3f', O) + stem(100, 42, '#4fae3f'), 100, 112],
+  ot: () => [body('M70 56C82 40 122 40 134 58C150 92 134 142 74 186C66 190 58 184 64 176C80 150 54 100 70 56Z', '#e4242a', '#8a0c22', '#ff8a5e') + P('M66 58C70 40 88 36 100 36C116 36 132 42 138 60C124 54 116 64 102 56C90 64 78 54 66 58Z', '#3f9a3a', O) + stem(102, 38, '#3f9a3a'), 100, 96, .84],
+  thanhlong: () => [[[40, 86, -150], [36, 120, 176], [160, 86, -30], [164, 120, 4], [66, 52, -120], [134, 52, -60]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">` + P('M-8 -13C10 -12 22 -6 32 4C18 8 4 12 -8 12Z', '#7ed04a', O) + '</g>').join('') + body(ell(100, 112, 64, 68), '#ec3b86', '#8f1257', '#ff9cc4', dots(9, '#c51d69', (i, f) => P(`M${44 + i % 3 * 42} ${66 + (i / 3 | 0) * 42}q18 -14 34 2q-16 4 -34 -2Z`, f, 'opacity=".6"'))) + P('M100 54C82 44 78 28 84 12C94 22 98 24 100 34C104 22 112 16 122 12C124 30 118 46 100 54Z', '#7ed04a', O), 100, 114],
+  daonhat: () => [body(PEACH, '#ff9a76', '#dd4a4e', '#ffe0b0', P('M104 58C92 90 94 130 100 176', 'none', 'stroke="#e0574f" stroke-width="5" opacity=".6"')) + stem(104, 58) + leaf(108, 44, -10) + leaf(100, 46, 200, '#77c653', .8), 100, 116],
+  camhoa: () => [P('M70 62C52 36 72 26 70 8C88 18 92 28 94 36C98 22 108 14 116 4C122 22 118 30 122 38C130 32 134 28 138 20C146 42 142 56 128 66Z', '#ffb01f', O) + P('M84 60C78 44 90 40 92 30C102 40 108 44 114 58Z', '#ff6a1f') + body(ell(100, 114, 70, 66), '#f26a1b', '#9c2210', '#ffbe5e', dots(18, '#c9430f', (i, f) => C(44 + i * 41 % 112, 64 + i * 27 % 104, 2.6, f))), 100, 116],
+  bingo: () => [body('M100 52C76 40 30 54 28 112C28 158 62 178 82 174C92 180 108 180 118 174C138 178 172 158 172 112C170 54 124 40 100 52Z', '#f28a1e', '#a3470c', '#ffd06e', P('M74 48C52 80 52 146 80 176M126 48C148 80 148 146 120 176M100 52V178', 'none', 'stroke="#b9560e" stroke-width="5" opacity=".7"')) + stem(100, 52, '#5d9a3a') + leaf(108, 36, 10, '#4fae3f', .8), 100, 116],
+  khoai: () => [body('M108 32C70 26 40 66 36 108C32 150 58 184 92 180C134 176 166 138 164 92C162 56 142 36 108 32Z', '#b0587a', '#5f2444', '#e3a0b4', dots(9, '#7f3558', (i, f) => P(`M${50 + i * 47 % 96} ${62 + i * 31 % 104}q8 3 15 0`, 'none', `stroke="${f}" stroke-width="3.5" stroke-linecap="round"`))) + leaf(108, 34, -40, '#4fae3f', .8) + leaf(106, 34, 215, '#77c653', .7), 100, 112],
+  daokim: () => [body(PEACH, '#f3bd3b', '#b06a12', '#fff0a8', P('M104 58C92 90 94 130 100 176', 'none', 'stroke="#c07a16" stroke-width="5" opacity=".7"')) + stem(104, 58) + leaf(108, 44, -10, '#8a9c2c'), 100, 116],
+  mangcut: () => [body(ell(100, 114, 70, 65), '#7c2650', '#3b0c28', '#c06a92') + P('M100 66C84 78 64 74 54 60C62 48 76 46 84 48C88 36 96 32 100 32C104 32 112 36 116 48C124 46 138 48 146 60C136 74 116 78 100 66Z', '#8fbf4d', O) + stem(100, 36, '#6b8f2e'), 100, 120],
+};
+
+function face(x, y, s, role) {
+  const cute = role === 'Support', mad = role === 'Warrior' || role === 'Assassin';
+  const eye = q => cute ? P(`M${q * 24 - 9} 1Q${q * 24} -13 ${q * 24 + 9} 1`, 'none', `stroke="${INK}" stroke-width="6" stroke-linecap="round"`) :
+    E(q * 24, -2, 10.5, 13.5, INK) + C(q * 24 + 3, -7, 4.4, '#fff') + C(q * 24 - 3.5, 3, 2.2, '#fff');
+  const brow = mad ? P('M-37 -23L-14 -15M37 -23L14 -15', 'none', `stroke="${INK}" stroke-width="6" stroke-linecap="round"`) : role === 'Tank' ? P('M-36 -20H-14M36 -20H14', 'none', `stroke="${INK}" stroke-width="6" stroke-linecap="round"`) : '';
+  const mouth = mad ? P('M-9 16Q3 24 13 13', 'none', `stroke="${INK}" stroke-width="5" stroke-linecap="round"`) : role === 'Tank' ? P('M-10 17H10', 'none', `stroke="${INK}" stroke-width="5" stroke-linecap="round"`) : P('M-11 12Q0 32 11 12Z', '#b3223f', `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`);
+  return `<g transform="translate(${x} ${y}) scale(${s})">${eye(-1)}${eye(1)}${brow}${mouth}${E(-38, 13, 8, 5, '#ff5d78', 'opacity=".55"')}${E(38, 13, 8, 5, '#ff5d78', 'opacity=".55"')}</g>`;
+}
+const hand = (x, y, f) => C(x, y, 11, f, O);
+function gearArt(role, c) {       // vật cầm tay theo vai trò, màu theo hệ
+  if (role === 'Tank') return P('M140 104C154 104 166 100 174 94C182 100 192 104 198 104C200 140 190 160 172 172C152 160 138 140 140 104Z', c.c, O) + P('M172 106V160M152 124H190', 'none', `stroke="${c.l}" stroke-width="7"`);
+  if (role === 'Warrior') return `<g transform="rotate(9 170 150)">` + P('M162 128L160 50L170 34L180 50L178 128Z', '#eef3f7', O) + P('M170 48V126', 'none', 'stroke="#a9b8c6" stroke-width="5"') + P('M148 128H192V138H148Z', c.c, O) + P('M165 138H175V158H165Z', '#7a4a22', O) + '</g>' + hand(166, 146, c.l);
+  if (role === 'Assassin') return `<g transform="translate(-6 0) rotate(22 168 146)">` + P('M160 132C158 104 164 84 176 72C184 96 184 114 176 134Z', '#eef3f7', O) + P('M152 132H184V141H152Z', c.c, O) + P('M163 141H173V158H163Z', INK, O) + '</g>' + hand(164, 146, c.l);
+  if (role === 'Mage') return P('M172 176L166 84', 'none', `stroke="${INK}" stroke-width="13" stroke-linecap="round"`) + P('M172 176L166 84', 'none', 'stroke="#a56a34" stroke-width="5" stroke-linecap="round"') + C(165, 68, 17, c.c, O) + C(160, 62, 5, '#fff', 'opacity=".85"') + hand(168, 138, c.l);
+  return P('M170 160V112', 'none', `stroke="${INK}" stroke-width="12" stroke-linecap="round"`) + P('M170 160V112', 'none', 'stroke="#fff" stroke-width="4" stroke-linecap="round"') + P('M170 112C150 98 148 78 160 76C166 75 170 82 170 86C170 82 174 75 180 76C192 78 190 98 170 112Z', c.c, O) + hand(170, 144, c.l);
+}
+function heroSvg(id, evo = 0) {
+  const h = D.HERO[id], c = D.EL[h.el], [b, fx, fy, fs = 1] = FRUIT[id](); let back = '', front = '';
+  if (evo > 0) back = P('M60 92C30 118 18 160 14 186C50 176 60 188 84 180C120 190 150 178 182 188C178 150 168 116 140 92Z', c.c, O) + P('M62 100C42 126 34 156 34 178', 'none', `stroke="${c.d}" stroke-width="5" opacity=".5"`);
+  if (evo > 1) { back = C(100, 100, 96, c.l, 'opacity=".75"') + dots(12, c.c, (i, f) => { const t = i / 12 * 6.283; return P(`M${100 + Math.cos(t) * 84} ${100 + Math.sin(t) * 84}L${100 + Math.cos(t) * 98} ${100 + Math.sin(t) * 98}`, 'none', `stroke="${f}" stroke-width="6" stroke-linecap="round"`); }) + back; front = P('M72 34L66 6L86 20L100 0L114 20L134 6L128 34C112 40 88 40 72 34Z', '#ffcf33', O) + C(100, 24, 5.5, c.c); }
+  if (h.role === 'Assassin') front += P(`M${fx - 52 * fs} ${fy + 26 * fs}Q${fx} ${fy + 44 * fs} ${fx + 52 * fs} ${fy + 24 * fs}L${fx + 48 * fs} ${fy + 40 * fs}Q${fx} ${fy + 60 * fs} ${fx - 50 * fs} ${fy + 42 * fs}Z`, c.d, O) + P(`M${fx - 48 * fs} ${fy + 32 * fs}L${fx - 78 * fs} ${fy + 26 * fs}L${fx - 74 * fs} ${fy + 50 * fs}Z`, c.d, O);
+  const fist = id === 'chuoida' ? C(170, 138, 25, '#a08e78', O) + P('M156 130L168 140L182 128', 'none', `stroke="${INK}" stroke-width="4"`) + C(38, 146, 21, '#a08e78', O) : gearArt(h.role, c);
+  return E(100, 188, 62, 9, INK, 'opacity=".22"') + back + E(78, 182, 17, 10, c.d, O) + E(124, 182, 17, 10, c.d, O) + (id === 'chuoida' ? '' : hand(34, 140, c.l)) + b + face(fx, fy, fs, h.role) + front + fist;
+}
+
+// ---------- Quái: 5 dáng, tô theo hệ ----------
+const eyes = (x, y, g, r = 9, f = '#ffef5a') => [-1, 1].map(q => E(x + q * g, y, r, r * 1.05, f, O.replace('5.5', '4')) + E(x + q * g + 2, y + 1, r * .34, r * .7, INK)).join('') + P(`M${x - g - r} ${y - r - 4}L${x - g + r} ${y - r + 3}M${x + g + r} ${y - r - 4}L${x + g - r} ${y - r + 3}`, 'none', `stroke="${INK}" stroke-width="6" stroke-linecap="round"`);
+const fang = (x, y) => P(`M${x - 20} ${y}Q${x} ${y + 12} ${x + 20} ${y}L${x + 13} ${y + 13}L${x + 7} ${y + 5}L${x} ${y + 14}L${x - 7} ${y + 5}L${x - 13} ${y + 13}Z`, '#fff', O.replace('5.5', '4'));
+const MOBS = {
+  Tank: c => P('M48 78L30 44L70 60ZM152 78L170 44L130 60Z', '#f5ead2', O) + body('M100 48C48 48 28 84 28 128C28 168 58 182 100 182C142 182 172 168 172 128C172 84 152 48 100 48Z', c.c, c.d, c.l, P('M30 84L70 70L62 104ZM170 90L132 72L138 104ZM60 160L88 148L96 178Z', c.d, 'opacity=".6"')) + eyes(100, 108, 26) + fang(100, 134),
+  Warrior: c => P('M60 62L44 22L82 48ZM140 62L156 22L118 48Z', '#f5ead2', O) + body('M100 40C60 40 44 76 46 108C48 128 34 140 40 164C60 182 140 182 160 164C166 140 152 128 154 108C156 76 140 40 100 40Z', c.c, c.d, c.l, P('M50 150Q100 172 150 150V190H50Z', c.d, 'opacity=".5"')) + eyes(100, 98, 24) + fang(100, 122) + `<g transform="rotate(6 168 130)">` + P('M160 74C184 62 192 80 186 98L172 92V170H160Z', '#8d97a5', O) + '</g>',
+  Assassin: c => P('M70 92C40 50 14 54 6 74C22 78 22 94 40 98C30 108 40 122 66 118ZM130 92C160 50 186 54 194 74C178 78 178 94 160 98C170 108 160 122 134 118Z', c.d, O) + body(ell(100, 112, 50, 54), c.c, c.d, c.l, P('M40 126H160V140H40ZM40 150H160V164H40Z', c.d, 'opacity=".55"')) + P('M80 64L70 34M120 64L130 34', 'none', O) + C(70, 32, 7, c.l, O) + C(130, 32, 7, c.l, O) + eyes(100, 104, 20, 10, '#ff8a7a') + P('M92 160L100 192L108 160Z', '#fff', O),
+  Mage: c => body('M64 116C62 150 52 178 70 182C84 184 84 170 100 172C116 170 116 184 130 182C148 178 138 150 136 116Z', c.l, c.c, '#fff') + P('M100 22C44 26 20 74 22 104C26 124 64 122 100 122C136 122 174 124 178 104C180 74 156 26 100 22Z', c.c, O) + E(62, 74, 14, 11, c.l, O) + E(112, 54, 16, 11, c.l, O) + E(146, 88, 11, 9, c.l, O) + eyes(100, 138, 17, 7),
+  Support: c => P('M100 14V40', 'none', O) + C(100, 14, 9, '#ffef5a', O) + body('M100 38C62 38 52 80 50 116C48 142 30 146 34 160C70 178 130 178 166 160C170 146 152 142 150 116C148 80 138 38 100 38Z', c.c, c.d, c.l, P('M44 128H156V142H44Z', c.l, 'opacity=".6"')) + C(100, 178, 12, c.d, O) + eyes(100, 90, 21, 8) + P('M88 114Q100 104 112 114', 'none', O),
+};
+const horn = (x, y, s, f = '#f5ead2') => P(`M${x} ${y}C${x + s * 12} ${y - 18} ${x + s * 38} ${y - 22} ${x + s * 34} ${y - 52}C${x + s * 56} ${y - 26} ${x + s * 42} ${y + 8} ${x + s * 14} ${y + 14}Z`, f, O);
+const BOSSES = {
+  b0: () => horn(62, 58, -1) + horn(138, 58, 1) + P('M18 96C22 74 52 70 62 84L56 126C36 130 18 120 18 96ZM182 96C178 74 148 70 138 84L144 126C164 130 182 120 182 96Z', '#c98d14', O) + body('M100 34C58 34 50 64 48 96L40 158C56 188 144 188 160 158L152 96C150 64 142 34 100 34Z', '#aab4c4', '#48536b', '#f2f6fb', P('M40 126H160V140H40ZM92 30H108V190H92Z', '#e8b325')) + P('M60 78H140L130 100H108L100 112L92 100H70Z', INK) + P('M68 84L90 90L72 95ZM132 84L110 90L128 95Z', '#ff4b3a') + P('M176 180L178 66', 'none', `stroke="${INK}" stroke-width="15" stroke-linecap="round"`) + P('M176 180L178 66', 'none', 'stroke="#8a5a2c" stroke-width="6"') + P(poly(8, 178, 52, 19, 19, 1.35), '#8d97a5', O),
+  b1: () => C(56, 48, 34, '#2c5a34', O) + C(144, 46, 36, '#2c5a34', O) + C(100, 32, 36, '#3f7a3c', O) + C(82, 26, 10, '#6fa84a') + C(150, 34, 9, '#6fa84a') + P('M58 104L20 82L14 60M20 82L4 92M142 104L180 82L188 60M180 82L196 94', 'none', `stroke="${INK}" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"`) + P('M58 104L20 82L14 60M20 82L4 92M142 104L180 82L188 60M180 82L196 94', 'none', 'stroke="#5b3a26" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"') + body('M62 60C70 74 60 120 52 146C46 166 26 170 16 188H72L82 176L92 190H112L120 176L132 188H184C172 170 154 166 148 146C140 120 130 74 138 60Z', '#6b4630', '#2c1812', '#9a6d48', P('M78 60Q70 120 74 190M122 60Q130 120 124 190', 'none', 'stroke="#3d2418" stroke-width="5"')) + P('M70 100L94 108L74 118ZM130 100L106 108L126 118Z', '#b7ff3c', O) + P('M72 134Q100 122 128 134L120 156L110 144L100 160L90 144L80 156Z', '#1a0d12', O),
+  b2: () => P('M44 182C6 164 10 118 48 118C84 118 88 146 116 150C160 154 182 124 164 96', 'none', `stroke="${INK}" stroke-width="51" stroke-linecap="round"`) + P('M44 182C6 164 10 118 48 118C84 118 88 146 116 150C160 154 182 124 164 96', 'none', 'stroke="#2f86d6" stroke-width="40" stroke-linecap="round"') + P('M40 174C16 156 24 130 50 130C82 130 90 158 118 162C156 164 176 140 172 112', 'none', 'stroke="#bfeaff" stroke-width="9" stroke-linecap="round" stroke-dasharray="4 14"') + P('M62 96L66 74L82 104ZM30 104L22 82L48 100ZM96 128L108 104L122 132Z', '#8fe0ff', O) + P('M168 44L196 20L186 62ZM98 34L82 2L122 24Z', '#e9fbff', O) + body('M108 24C146 6 188 34 184 74C180 104 146 112 122 104C98 104 74 102 74 88C74 74 92 70 94 56C94 42 98 30 108 24Z', '#3b9be8', '#14467f', '#c6efff') + C(140, 52, 12, '#fff27a', O) + E(138, 53, 4, 9, INK) + P('M120 34L152 42', 'none', O) + P('M80 88Q104 84 130 90L122 100L114 92L106 101L98 91L90 99Z', '#fff', O),
+  b3: () => P('M100 0C112 26 142 24 146 54C160 48 164 36 162 26C190 60 196 110 184 146C170 184 136 194 100 194C64 194 30 184 16 146C4 110 12 62 40 24C38 40 44 50 56 54C58 26 90 28 100 0Z', '#ff8a1c', O) + P('M100 34C108 54 130 54 134 80C150 76 156 92 158 110C160 160 136 186 100 186C64 186 40 160 42 110C44 92 52 76 68 80C70 54 94 54 100 34Z', '#ffd23a') + horn(62, 82, -1, '#4a1420') + horn(138, 82, 1, '#4a1420') + body('M100 66C62 66 48 98 50 128C52 164 74 184 100 184C126 184 148 164 150 128C152 98 138 66 100 66Z', '#a82223', '#4a0b18', '#ef5a34', P('M60 150L80 160L76 182M140 146L122 162L128 184M100 66L94 84L104 92', 'none', 'stroke="#ffb01f" stroke-width="6"')) + P('M66 108L94 118L72 128ZM134 108L106 118L128 128Z', '#ffef5a', O) + fang(100, 144),
+  b4: () => body('M66 46C78 24 126 22 138 46L146 84H58Z', '#b58b5a', '#614021', '#e2c08e') + body('M36 88C60 74 140 74 164 88L156 156C130 172 70 172 44 156Z', '#a07848', '#4f3318', '#d8b17c', P('M80 90L92 120L78 150M128 88L118 116L134 140', 'none', 'stroke="#5f3b16" stroke-width="5"')) + P('M8 100C10 82 36 78 44 92L42 142C46 166 22 174 10 160C2 142 4 120 8 100ZM192 100C190 82 164 78 156 92L158 142C154 166 178 174 190 160C198 142 196 120 192 100Z', '#8c6638', O) + P('M54 160H92V190H48ZM108 160H146L152 190H108Z', '#7a572e', O) + P('M74 56L94 62L76 70ZM126 56L106 62L124 70Z', '#7dffd0', O) + P('M84 78H116', 'none', O) + P('M100 104L116 122L100 142L84 122Z', '#7dffd0', O) + P('M60 40C50 34 56 24 66 28M134 32C146 24 152 34 142 42', 'none', 'stroke="#5f9a3a" stroke-width="9" stroke-linecap="round"'),
+  b5: () => P('M100 40C40 40 14 100 18 150C10 170 22 192 40 184C56 196 74 194 84 184C94 196 110 196 118 184C130 196 148 196 160 184C178 192 190 170 182 150C186 100 160 40 100 40Z', '#2a1150', O) + body('M100 48C58 48 40 88 42 126C44 160 72 176 100 176C128 176 156 160 158 126C160 88 142 48 100 48Z', '#7a3bd0', '#260b52', '#c9a2ff', P('M100 112m-46 0a46 46 0 1 1 46 46a34 34 0 1 1 34 -34a22 22 0 1 1 -22 -22', 'none', 'stroke="#4c1d95" stroke-width="8" opacity=".6"')) + P('M62 52L52 12L78 32L100 2L122 32L148 12L138 52C116 62 84 62 62 52Z', '#ffcf33', O) + ['#f2b705', '#4caf3d', '#2e9be6', '#f0532d', '#b9803f'].map((f, i) => C(68 + i * 16, i === 2 ? 38 : i % 2 ? 41 : 45, 5.5, f, O.replace('5.5', '3'))).join('') + P('M64 98L94 110L68 122ZM136 98L106 110L132 122Z', '#fff', O) + fang(100, 136),
+};
+
+A.svg = (id, evo = 0) => {
+  if (A.CUSTOM[id]) return A.CUSTOM[id];
+  const k = id + evo; if (cache[k]) return cache[k];
+  let s; if (D.HERO[id]) s = heroSvg(id, evo); else if (BOSSES[id]) s = E(100, 190, 76, 9, INK, 'opacity=".25"') + '<g transform="translate(9 17) scale(.91)">' + BOSSES[id]() + '</g>'; else { const [, r, e] = id.split('_'); s = E(100, 186, 56, 8, INK, 'opacity=".22"') + MOBS[r](D.EL[e]); }
+  return cache[k] = uri(wrap(s));
+};
+
+// ---------- Phong cảnh ----------
+const SC = {
+  K: ['#ffe59a', '#ffb84d', '#e89a3a', '#c8742a', '#f3c65a', '#9c5a1c'], M: ['#bfeef0', '#e8f7b0', '#7cc58a', '#3f9a5c', '#8fd057', '#3b7a2c'],
+  T: ['#7fc6f2', '#e2f6ff', '#9ad4ee', '#4d9fd0', '#e6f7ff', '#5aa9d6'], H: ['#5a1838', '#ff7a3c', '#8c2438', '#5c1530', '#a33a2c', '#4a1020'],
+  D: ['#ffd9a0', '#f7a86a', '#d98952', '#a85c34', '#e9bb78', '#92602c'], X: ['#1c0b3c', '#7a35b8', '#432078', '#2a1150', '#5d3a94', '#200a40'], home: ['#6cc7f5', '#fff0b8', '#9ddba0', '#56b06c', '#8ad351', '#3f8a34'],
+};
+const hills = (y, a, f, k = 0) => { let d = `M-10 400V${y}`; for (let x = 0; x < 960; x += 160) d += `Q${x + 40} ${y - a - (x * 7 + k) % 23} ${x + 80} ${y - 4}T${x + 160} ${y}`; return P(d + 'V400Z', f); };
+A.scene = key => {
+  if (cache['s' + key]) return cache['s' + key];
+  const [a, b, far, mid, gr, dk] = SC[key]; let s = `<defs><linearGradient id="k" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".62" stop-color="${b}"/></linearGradient><linearGradient id="gd" x2="0" y2="1"><stop stop-color="${gr}"/><stop offset="1" stop-color="${dk}"/></linearGradient></defs><rect width="900" height="400" fill="url(#k)"/>`;
+  const cloud = (x, y, k, f = '#fff', o = .85) => `<g transform="translate(${x} ${y}) scale(${k})" opacity="${o}">` + P('M0 30C-22 30 -22 4 0 6C4 -16 36 -18 42 0C62 -8 78 12 64 22C74 32 60 32 54 30Z', f) + '</g>';
+  if (key === 'K') { s += C(680, 90, 46, '#fff6cf') + hills(210, 40, far) + [90, 170, 240, 520, 600, 760, 830].map((x, i) => { const h = 90 + i * 37 % 60; return P(`M${x} 250V${250 - h}L${x + 24} ${226 - h}L${x + 48} ${250 - h}V250Z`, '#ffd257') + P(`M${x + 26} 250V${228 - h}L${x + 48} ${250 - h}V250Z`, mid, 'opacity=".55"') + P(`M${x + 12} ${270 - h}h9v14h-9ZM${x + 12} ${296 - h}h9v14h-9Z`, '#8a4a14'); }).join('') + hills(250, 14, mid, 9); }
+  else if (key === 'M' || key === 'home') { s += C(150, 80, 40, '#fffbe0') + cloud(300, 60, 1.2) + cloud(620, 40, 1.6) + hills(200, 44, far) + (key === 'home' ? P('M400 214V130L424 100L448 130V160H470V108L500 70L530 108V160H552V130L576 100L600 130V214Z', '#fff3cf') + P('M500 70L530 108V214H505ZM576 100L600 130V214H580ZM424 100L448 130V214H430Z', '#e8b979') + P('M392 132L424 92L456 132ZM460 110L500 58L540 110ZM544 132L576 92L608 132Z', '#e5316f') + P('M484 214V184A16 16 0 0 1 516 184V214Z', '#7a3a1e') + P('M500 58V34L524 42L500 50', '#ffb81c', 'stroke="#7a3a1e" stroke-width="3"') : '') + [20, 110, 220, 680, 770, 850].map((x, i) => P(`M${x + 16} 262h12v-50h-12Z`, '#7a4f2a') + C(x + 22, 186 - i % 3 * 8, 36, mid) + C(x + 10, 174 - i % 3 * 8, 18, '#79c868', 'opacity=".7"')).join('') + hills(254, 14, mid, 5); }
+  else if (key === 'T') { s += C(660, 84, 42, '#fffef0') + cloud(120, 60, 1.4) + [40, 200, 420, 610, 780].map((x, i) => P(`M${x} 236L${x + 34} ${140 + i * 17 % 40}L${x + 60} ${166}L${x + 84} ${128 + i * 11 % 30}L${x + 126} 236Z`, '#f4fcff') + P(`M${x + 84} ${128 + i * 11 % 30}L${x + 126} 236H${x + 74}Z`, '#9fd3ec')).join('') + `<rect y="226" width="900" height="80" fill="${mid}"/>` + [60, 240, 460, 640, 800].map((x, i) => P(`M${x} ${240 + i * 5 % 14}h70`, 'none', 'stroke="#c9efff" stroke-width="4" stroke-linecap="round"')).join(''); }
+  else if (key === 'H') { s += hills(230, 30, far) + P('M280 262L420 92Q450 112 482 92L640 262Z', '#3c0f24') + P('M420 92Q450 112 482 92L500 116Q486 130 490 160Q478 170 474 140Q462 126 452 150Q446 210 434 168Q430 130 408 112Z', '#ffb02e') + P('M452 150Q446 210 434 168L440 128Z', '#fff09a') + cloud(390, 34, 1.7, '#7a2a40', .9) + P('M60 262L150 160L240 262ZM660 262L770 150L890 262Z', mid) + hills(262, 12, '#6d1c2c', 4) + [100, 330, 560, 790].map(x => C(x, 120 + x % 70, 3, '#ffd23a')).join(''); }
+  else if (key === 'D') { s += C(180, 86, 44, '#fff4d0') + hills(214, 24, far) + [[60, 110], [300, 150], [540, 96], [720, 160]].map(([x, h]) => P(`M${x} 256L${x + 16} ${256 - h}H${x + 100}L${x + 124} 256Z`, '#c26a3c') + P(`M${x + 70} ${256 - h}H${x + 100}L${x + 124} 256H${x + 78}Z`, '#8f4526') + P(`M${x + 12} ${280 - h}H${x + 106}M${x + 6} ${310 - h}H${x + 114}`, 'none', 'stroke="#e8a066" stroke-width="6"')).join('') + hills(256, 14, mid, 6); }
+  else { s += [[80, 90, 40], [250, 60, 26], [640, 70, 46], [800, 120, 30]].map(([x, y, r]) => P(`M${x - r} ${y}L${x} ${y - r * .6}L${x + r} ${y}L${x + r * .2} ${y + r * 1.5}Z`, '#6b43ad') + P(`M${x} ${y - r * .6}L${x + r} ${y}L${x + r * .2} ${y + r * 1.5}Z`, '#3a1c70')).join('') + C(450, 120, 62, '#f3d6ff') + C(450, 120, 48, '#14062e') + dots(30, '#fff', (i, f) => C(i * 97 % 900, i * 53 % 200, 1.6, f)) + hills(226, 44, far) + hills(258, 18, mid, 8); }
+  s += `<path d="M-10 400V268Q220 250 450 262T910 262V400Z" fill="url(#gd)"/>` + dots(16, dk, (i, f) => E(30 + i * 131 % 870, 286 + i * 37 % 104, 16 + i % 4 * 7, 4, f, 'opacity=".28"'));
+  return cache['s' + key] = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid slice" width="1350" height="600">${s}</svg>`);
+};
+
+// ---------- Biểu tượng ----------
+const I = (s, vb = 24) => `<svg class="ic" viewBox="0 0 ${vb} ${vb}" aria-hidden="true"><g stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${s}</g></svg>`;
+A.ic = {
+  gold: I('<circle cx="12" cy="12" r="9" fill="#ffc526"/><circle cx="12" cy="12" r="5" fill="#ffe58a" stroke-width="1.2"/>'),
+  gem: I('<path d="M6 4H18L22 10L12 21L2 10Z" fill="#ff5d9a"/><path d="M2 10H22M9 10L12 21L15 10L12 4Z" fill="#ffb3d0" stroke-width="1.2"/>'),
+  sta: I('<path d="M13 2L4 14H11L9 22L20 9H13Z" fill="#4fc3f7"/>'),
+  exp: I('<path d="M9 3H15V8L20 17Q21 21 17 21H7Q3 21 4 17L9 8Z" fill="#e6fbe0"/><path d="M6 15H18L19.5 18Q20 20.5 17 20.5H7Q4 20.5 4.500 18Z" fill="#5fc14a"/>'),
+  evo: I('<path d="M12 2L20 9L17 21H7L4 9Z" fill="#a86bff"/><path d="M12 2V21M4 9L12 12L20 9" fill="none" stroke-width="1.2"/>'),
+  eq: I('<path d="M5 9L13 3L21 8L19 18L9 21L3 16Z" fill="#a9b8c6"/><path d="M5 9L12 12L21 8M12 12L9 21" fill="none" stroke-width="1.2"/>'),
+  coin: I('<path d="M4 6L8 9L12 3L16 9L20 6L19 19H5Z" fill="#e8572f"/><circle cx="12" cy="14" r="2.5" fill="#ffe58a" stroke-width="1.2"/>'),
+  shard: I('<path d="M4 4H20V20H14L12 16L8 20H4Z" fill="#ffd9ec"/>'),
+  star: I('<path d="M12 2.500L15 9L22 9.700L16.700 14.300L18.300 21.300L12 17.500L5.700 21.300L7.300 14.300L2 9.700L9 9Z" fill="#ffc526"/>'),
+  star0: I('<path d="M12 2.500L15 9L22 9.700L16.700 14.300L18.300 21.300L12 17.500L5.700 21.300L7.300 14.300L2 9.700L9 9Z" fill="#cdb9a8"/>'),
+  lock: I('<path d="M7 11V8A5 5 0 0 1 17 8V11" fill="none" stroke-width="2.4"/><rect x="4" y="11" width="16" height="10" rx="2" fill="#cdb9a8"/>'),
+  back: I('<path d="M15 4L7 12L15 20" fill="none" stroke-width="3.6"/>'),
+  cog: I('<path d="M10 2H14L15 5L18 6.500L21 5.500L22 9L20 11V13L22 15L21 18.500L18 17.500L15 19L14 22H10L9 19L6 17.500L3 18.500L2 15L4 13V11L2 9L3 5.500L6 6.500L9 5Z" fill="#fff"/><circle cx="12" cy="12" r="3.500" fill="#ffc526"/>'),
+  pause: I('<path d="M8 5V19M16 5V19" fill="none" stroke-width="4"/>'), play: I('<path d="M7 4L20 12L7 20Z" fill="#fff"/>'),
+  team: I('<path d="M12 2L21 5V12Q20 19 12 22Q4 19 3 12V5Z" fill="#4fc3f7"/><path d="M12 6V18M7 11H17" fill="none" stroke="#fff" stroke-width="2.400"/>'),
+  cards: I('<rect x="3" y="5" width="11" height="15" rx="2" fill="#ff8a5e" transform="rotate(-10 8 12)"/><rect x="9" y="4" width="11" height="16" rx="2" fill="#fff"/><path d="M14.500 8L17 12L14.500 16L12 12Z" fill="#e5316f" stroke-width="1.2"/>'),
+  quest: I('<path d="M5 3H17V18Q17 21 20 21H8Q5 21 5 18Z" fill="#fff3cf"/><path d="M8 8H14M8 12H14M8 16H12" fill="none"/>'),
+  shop: I('<path d="M4 10H20V21H4Z" fill="#fff3cf"/><path d="M3 4H21L23 10H1Z" fill="#5fc14a"/><path d="M10 21V14H15V21" fill="#e5316f"/>'),
+  map: I('<path d="M2 6L9 3L15 6L22 3V18L15 21L9 18L2 21Z" fill="#8ad351"/><path d="M9 3V18M15 6V21" fill="none" stroke-width="1.2"/>'),
+  gift: I('<rect x="3" y="9" width="18" height="12" rx="1" fill="#e5316f"/><path d="M2 6H22V11H2ZM10 6H14V21H10Z" fill="#ffc526"/><path d="M12 6C6 6 6 0.800 9 1.500C11 2 12 6 12 6C12 6 13 2 15 1.500C18 0.800 18 6 12 6Z" fill="#ffc526"/>'),
+  heart: I('<path d="M12 21C2 14 2 5 8 4C10.500 4 12 7 12 7C12 7 13.500 4 16 4C22 5 22 14 12 21Z" fill="#e5316f"/>'), heart0: I('<path d="M12 21C2 14 2 5 8 4C10.500 4 12 7 12 7C12 7 13.500 4 16 4C22 5 22 14 12 21Z" fill="#fff"/>'),
+  weapon: I('<path d="M20 2L22 4L10 17L7 14Z" fill="#e8eef4"/><path d="M4 12L12 20M7 17L3 21" fill="none" stroke-width="3"/>'), armor: I('<path d="M5 3L9 5H15L19 3L22 8L18 10V21H6V10L2 8Z" fill="#a9b8c6"/>'),
+  ring: I('<circle cx="12" cy="15" r="6.500" fill="none" stroke-width="3.500"/><path d="M8 3H16L18 6L12 11L6 6Z" fill="#4fc3f7"/>'), charm: I('<path d="M12 2C15 7 20 10 20 15A8 7 0 0 1 4 15C4 10 9 7 12 2Z" fill="#8ad351"/><circle cx="12" cy="15" r="3" fill="#fff" stroke-width="1.2"/>'),
+};
+// Huy hiệu hệ: ký hiệu riêng từng hệ, nên phân biệt được cả khi khó nhìn màu
+const EG = { K: 'M7 17L9 7H15L17 17Z', M: 'M12 20V10M12 13C6 13 6 6 6 6C11 6 12 10 12 13C12 8 14 5 18 5C18 10 15 12 12 13', T: 'M12 4C15 9 18 11 18 15A6 5.500 0 0 1 6 15C6 11 9 9 12 4Z', H: 'M12 3C13 8 18 9 18 15A6 5.500 0 0 1 6 15C6 12 8 11 9 8C10 10 11 10 12 3Z', D: 'M3 18L9 7L13 13L15 10L21 18Z', X: 'M12 4L14 10L20 12L14 14L12 20L10 14L4 12L10 10Z' };
+A.el = e => `<svg class="ic el" viewBox="0 0 24 24" role="img" aria-label="Hệ ${D.EL[e].n}"><circle cx="12" cy="12" r="11" fill="${D.EL[e].c}" stroke="${INK}" stroke-width="1.6"/><path d="${EG[e]}" fill="#fff" stroke="${e === 'M' ? '#fff' : 'none'}" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+root.A = A;
+})(this);

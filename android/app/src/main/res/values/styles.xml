@@ -1,0 +1,7 @@
+<resources>
+    <color name="plum">#3A1430</color>
+    <color name="icon_bg">#FFB81C</color>
+    <style name="Game" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/plum</item>
+    </style>
+</resources>

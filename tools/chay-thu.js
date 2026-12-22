@@ -1,0 +1,4 @@
+// Máy chủ nhỏ để chơi thử trên máy tính hoặc điện thoại cùng Wi-Fi. Chạy: node tools/chay-thu.js
+const http = require('http'), fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'game'), port = process.env.PORT || 8123;
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
+http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.normalize(path.join(dir, u === '/' ? 'index.html' : u)); if (!f.startsWith(dir + path.sep)) { r.writeHead(403); return r.end(); } fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': T[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(e ? 'Không tìm thấy' : b); }); }).listen(port, process.env.HOST || '127.0.0.1', () => console.log('Mở http://localhost:' + port));

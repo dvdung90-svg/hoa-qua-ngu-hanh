@@ -1,0 +1,15 @@
+plugins { id "com.android.application" }
+android {
+    namespace "vn.hoaqua.nguhanh"
+    compileSdk 36
+    defaultConfig {
+        applicationId "vn.hoaqua.nguhanh"
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName "0.1.0"
+    }
+    // Lấy thẳng mã game từ thư mục game, không cần chép tay
+    sourceSets { main { assets.srcDirs = ["../../game"] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
