@@ -1,5 +1,7 @@
 # Hoa Quả Ngũ Hành
 
+**Chơi ngay:** https://dvdung90-svg.github.io/hoa-qua-ngu-hanh/
+
 | Thư mục | Nội dung |
 |---|---|
 | `game/js/data.js` | Nhân vật, quái, Boss, 60 màn. Sửa số ở đây để cân bằng |
@@ -40,6 +42,6 @@ Tiến trình chơi (cấp, nhân vật đã có) lưu riêng trên từng máy,
 
 ## Bản web
 Mỗi lần `git push`, GitHub tự chạy kiểm thử rồi cập nhật trang web (file `.github/workflows/web.yml`).
-Bước đưa lên web chỉ chạy khi kho đã mở GitHub Pages và có biến `WEB` = `on`.
+Muốn tạm ngừng tự cập nhật web: đổi biến `WEB` của kho thành `off` (Settings > Secrets and variables > Actions > Variables).
 
 Mang tiến trình chơi sang máy khác: Cài đặt > Mã tiến trình > Sao chép, rồi dán vào máy kia.
